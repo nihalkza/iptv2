@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2026 by anonymous (http://jsbin.com/hevayupize/2/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>M3U8 Stream Scanner Pro TV</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<style>
+:root {
+  --bg: #eeeeee;
+  --panel: #141827;
+  --accent: #4caf50;
+  --border: #2b3050;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: #fff;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: 40% 60%;
+  height: 100vh;
+}
+
+/* ===== LEFT PANEL ===== */
+.config {
+  padding: 24px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+
+.config h2 {
+  margin-bottom: 20px;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+label {
+  font-size: 13px;
+  color: #aaa;
+  display: block;
+  margin-bottom: 6px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  background: #0f1322;
+  border: 1px solid var(--border);
+  color: #fff;
+  border-radius: 6px;
+}
+
+.range {
+  display: flex;
+  gap: 10px;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  color: #000;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+.progress {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #ccc;
+}
+
+/* ===== RIGHT PANEL ===== */
+.viewer {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ===== REALISTIC TV ===== */
+.tv-wrapper {
+  display: flex;
+  justify-content: center;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+}
+
+.tv {
+  width: 560px;
+  background: #050505;
+  border-radius: 22px;
+  padding: 18px;
+  position: relative;
+  box-shadow:
+    0 40px 80px rgba(0,0,0,0.9),
+    inset 0 0 0 3px #111;
+}
+
+.tv::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(255,255,255,0.08),
+    transparent 40%
+  );
+  pointer-events: none;
+}
+
+.tv-brand {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: #777;
+}
+
+.tv-led {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  width: 6px;
+  height: 6px;
+  background: #1db954;
+  border-radius: 50%;
+  opacity: 0.6;
+  box-shadow:
+    0 0 4px rgba(29, 185, 84, 0.6);
+  animation: tv-led-blink 2.2s infinite ease-in-out;
+}
+
+/* Blinking animation */
+@keyframes tv-led-blink {
+  0%, 100% {
+    opacity: 0.3;
+    box-shadow: 0 0 2px rgba(29, 185, 84, 0.3);
+  }
+  50% {
+    opacity: 0.8;
+    box-shadow: 0 0 6px rgba(29, 185, 84, 0.8);
+  }
+}
+
+
+.tv-screen {
+  background: black;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: unset;
+}
+
+.tv-stand {
+  position: relative;
+  width: 220px;
+  height: 22px;
+  margin: 27px auto 0;
+  background: linear-gradient(
+    to bottom,
+    #2a2a2a,
+    #0f0f0f
+  );
+  border-radius: 4px 4px 14px 14px;
+  box-shadow:
+    0 10px 20px rgba(0,0,0,0.7),
+    inset 0 1px 1px rgba(255,255,255,0.08);
+}
+
+/* Neck connecting TV to stand */
+.tv-stand::before {
+  content: "";
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36px;
+  height: 29px;
+  background: linear-gradient(
+    to top,
+    #333,
+    #000
+  );
+  border-radius: 0;
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,0.1);
+}
+
+/* Floor shadow */
+.tv-stand::after {
+  content: "";
+  position: absolute;
+  bottom: -19px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 560px;
+  height: 20px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(7,8,9,0.6),
+    transparent 90%
+  );
+  filter: blur(3px);
+}
+
+
+/* ===== TABLE ===== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px;
+  font-size: 13px;
+  color: gray;
+}
+
+th {
+  background: #000;
+}
+
+tr:hover {
+  background: #222861;
+  cursor: pointer;
+}
+
+.working {
+  color: var(--accent);
+}
+
+.playing {
+  background: #1b5e20 !important;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- CONFIG -->
+  <div class="config">
+    <h2>Stream Scanner</h2>
+
+    <div class="field">
+      <label>M3U8 URL (use <b>{ID}</b>)</label>
+      <input id="urlPattern" value="https://cdn-3.pishow.tv/live/{ID}/master.m3u8">
+    </div>
+
+    <div class="field range">
+      <div>
+        <label>Start ID</label>
+        <input id="startId" type="number" value="1">
+      </div>
+      <div>
+        <label>End ID</label>
+        <input id="endId" type="number" value="100">
+      </div>
+    </div>
+
+    <button onclick="startScan()">Start Scan</button>
+
+    <div class="progress" id="progressText">
+      Waiting to start scan…
+    </div>
+  </div>
+
+  <!-- VIEWER -->
+  <div class="viewer">
+
+    <div class="tv-wrapper">
+      <div>
+        <div class="tv">
+          <div class="tv-screen">
+            <video id="player" autoplay muted playsinline></video>
+          </div>
+          <div class="tv-brand">&copy; AbhishekTV/2026</div>
+          <div class="tv-led"></div>
+        </div>
+        <div class="tv-stand"></div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Stream URL</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="results"></tbody>
+    </table>
+
+  </div>
+
+</div>
+
+  <script>
+let hls;
+let currentRow = null;
+let foundCount = 0;
+let currentScanId = 0;
+let abortController = null;
+
+function resetPlayer() {
+  const video = document.getElementById("player");
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+
+  if (hls) {
+    hls.destroy();
+    hls = null;
+  }
+
+  currentRow = null;
+}
+
+function playStream(url, row) {
+  const video = document.getElementById("player");
+
+  if (currentRow) {
+    currentRow.classList.remove("playing");
+    currentRow.querySelector(".status").textContent = "WORKING";
+  }
+
+  row.classList.add("playing");
+  row.querySelector(".status").textContent = "PLAYING";
+  currentRow = row;
+
+  if (hls) hls.destroy();
+
+  if (Hls.isSupported()) {
+    hls = new Hls();
+    hls.loadSource(url);
+    hls.attachMedia(video);
+  } else {
+    video.src = url;
+  }
+
+  video.muted = false;
+  video.play();
+}
+
+async function startScan() {
+  // 🔴 Cancel previous scan
+  currentScanId++;
+  const scanId = currentScanId;
+
+  if (abortController) {
+    abortController.abort();
+  }
+  abortController = new AbortController();
+
+  resetPlayer();
+
+  const pattern = document.getElementById("urlPattern").value;
+  const start = Number(document.getElementById("startId").value);
+  const end = Number(document.getElementById("endId").value);
+  const tbody = document.getElementById("results");
+  const progress = document.getElementById("progressText");
+
+  tbody.innerHTML = "";
+  foundCount = 0;
+  progress.textContent = "Starting fresh scan…";
+
+  for (let id = start; id <= end; id++) {
+    // 🔴 Stop immediately if new scan started
+    if (scanId !== currentScanId) return;
+
+    progress.textContent = `Scanning ID: ${id} | Found: ${foundCount}`;
+
+    const url = pattern.replace("{ID}", id);
+
+    try {
+      const res = await fetch(url, {
+        method: "HEAD",
+        signal: abortController.signal
+      });
+
+      if (!res.ok || scanId !== currentScanId) continue;
+
+      foundCount++;
+
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${id}</td>
+        <td>${url}</td>
+        <td class="working status">WORKING</td>
+      `;
+
+      row.onclick = () => playStream(url, row);
+      tbody.appendChild(row);
+
+    } catch (err) {
+      if (err.name === "AbortError") return;
+    }
+
+    await new Promise(r => setTimeout(r, 25));
+  }
+
+  if (scanId === currentScanId) {
+    progress.textContent =
+      foundCount === 0
+        ? "Scan completed — No working streams found."
+        : `Scan completed — ${foundCount} working streams found.`;
+  }
+}
+</script>
+
+
+</body>
+</html>
